@@ -120,7 +120,7 @@ Only 20% of the application's branches were covered by automated tests. This sug
 
 ## 3. Preliminary Software Quality Assessment
 
-### 4.1 Strengths
+### 3.1 Strengths
 
 - All 14 existing automated tests passed.
 - The project already includes JUnit automated testing.
@@ -128,7 +128,7 @@ Only 20% of the application's branches were covered by automated tests. This sug
 - The `util` and `world` packages have relatively high instruction coverage.
 - The project includes documented player feedback that can guide defect investigation.
 
-### 4.2 Weaknesses
+### 3.2 Weaknesses
 
 - Overall instruction coverage is only 30%.
 - Overall branch coverage is only 20%.

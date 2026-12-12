@@ -12,7 +12,7 @@ The project uses the following tools for automated testing:
 - **JaCoCo:** For measuring code coverage
 - **Visual Studio Code:** Development environment
 
-### 1.2 Running the Tests
+### Running the Tests
 
 The tests were executed using Maven and I entered this command in the VS code terminal
 
@@ -21,7 +21,7 @@ mvn clean test
 ```
 I also executed the tests using the Testing panel (beaker guy) in VS code and all the tests passed.
 
-### 1.3 Initial Test Results
+###  Initial Test Results
 
 | Metric | Result |
 |---|---|
@@ -33,9 +33,9 @@ I also executed the tests using the Testing panel (beaker guy) in VS code and al
 
 ---
 
-## 2. Initial Code Coverage
+##  Initial Code Coverage
 
-### 2.1 Coverage Tool
+### Coverage Tool
 
 The project uses **JaCoCo (Java Code Coverage)** to measure how much of the project is covered by the initial automated tests provided, and JaCoCo was already configured in the project's Maven build. In the maven test I did on the terminal towards the end of it te output included:
 
@@ -49,47 +49,7 @@ In order to view the Jacoco report for coverage I entered this command in the te
 open target/site/jacoco/index.html
 ```
 
-### 2.3 Initial Coverage Results
-
-| Metric | Initial Result |
-|---|---|
-| Instruction Coverage | 30% |
-| Branch Coverage | 20% |
-| Total Instructions | 35,427 |
-| Missed Instructions | 24,627 |
-| Total Branches | 3,228 |
-| Missed Branches | 2,563 |
-| Total Classes Analyzed | 146 |
-| Missed Classes | 50 |
-| Total Methods | 1,168 |
-| Missed Methods | 740 |
-| Total Lines | 6,056 |
-| Missed Lines | 4,209 |
-
-### 2.4 Coverage by Package
-
-The JaCoCo report provided the following instruction and branch coverage percentages:
-
-| Package | Instruction Coverage | Branch Coverage |
-|---|---|---|
-| ui | 0% | 0% |
-| engine | 30% | 16% |
-| entity | 41% | 8% |
-| ui.audio | 0% | 0% |
-| gen | 50% | 40% |
-| item | 38% | 21% |
-| quest | 21% | 7% |
-| persist | 23% | 14% |
-| world | 74% | 54% |
-| app | 0% | 0% |
-| combat | 35% | 14% |
-| progression | 48% | 18% |
-| effect | 60% | 38% |
-| util | 83% | 63% |
-
-All packages belong to the `edu.towson.cosc442.halls7800` namespace.
-
-### 2.5 Coverage Analysis
+### Coverage Analysis
 
 The initial JaCoCo report shows that the application has relatively low overall automated test coverage.
 
@@ -101,26 +61,10 @@ Approximately 30% of the application's instructions were executed during automat
 
 Only 20% of the application's branches were covered by automated tests. This suggests that many conditional paths are not being tested.
 
-**Packages with Low Coverage:**
 
-- `ui`, `ui.audio`, and `app` have 0% instruction coverage.
-- `quest` has 21% instruction coverage and 7% branch coverage.
-- `persist` has 23% instruction coverage and 14% branch coverage.
-- `engine` has 30% instruction coverage and 16% branch coverage.
-- `combat` has 35% instruction coverage and 14% branch coverage.
+## Software Quality Assessment
 
-
-**Packages with Higher Coverage:**
-
-- `util` has 83% instruction coverage and 63% branch coverage.
-- `world` has 74% instruction coverage and 54% branch coverage.
-- `effect` has 60% instruction coverage and 38% branch coverage.
-
----
-
-## 3. Preliminary Software Quality Assessment
-
-### 3.1 Strengths
+### Strengths
 
 - All 14 existing automated tests passed.
 - The project already includes JUnit automated testing.
@@ -137,5 +81,24 @@ Only 20% of the application's branches were covered by automated tests. This sug
 - Five player-reported issues remain unverified.
 - Passing existing tests does not guarantee that untested functionality works correctly.
 
----
+## Initial Integration Workflow
+
+The project includes a GitHub Actions workflow located at
+`.github/workflows/quality.yml`.
+
+The test command used by the workflow is:
+
+`./mvnw -B clean test`
+
+This automatically builds and tests the project on pushes and pull requests. 
+
+### Limitations
+
+- Coverage reports are not uploaded as CI artifacts.
+- No coverage thresholds are enforced.
+- No static analysis or mutation testing is explicitly configured.
+- Local testing used Java 21, while CI uses Java 17.
+
+
+
 

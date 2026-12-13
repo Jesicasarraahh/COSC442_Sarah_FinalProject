@@ -7,6 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import edu.towson.cosc442.halls7800.effect.EffectType;
+import edu.towson.cosc442.halls7800.engine.GamePhase;
+import edu.towson.cosc442.halls7800.engine.GameSession;
+import edu.towson.cosc442.halls7800.engine.WaitCommand;
+import edu.towson.cosc442.halls7800.gen.FixedFloorSource;
 import edu.towson.cosc442.halls7800.item.Armor;
 import edu.towson.cosc442.halls7800.item.Weapon;
 import edu.towson.cosc442.halls7800.progression.Experience;
@@ -81,25 +85,28 @@ class PlayerTest {
     }
 
     @Test
-    void starvationSuppressesNaturalHealingWithoutAdvancingItsTimer() {
+    void starvationPausesNaturalRegenerationTimerWithoutResettingIt() {
         // Arrange
-        Player player = playerAtSatiety(0);
+        Player player = playerAtSatiety(1);
         player.takeDamage(5);
         int startingHp = player.hp();
+        for (int i = 0; i < Player.REGEN_INTERVAL - 2; i++) {
+            assertEquals(0, player.naturalRegeneration());
+        }
+        assertEquals(Player.Hunger.WEAK, player.hunger());
 
         // Act
-        for (int i = 0; i < Player.REGEN_INTERVAL; i++) {
-            assertEquals(0, player.naturalRegeneration());
-        }
+        player.tickHunger();
 
         // Assert
+        assertEquals(0, player.satiety());
+        assertEquals(Player.Hunger.STARVING, player.hunger());
+        assertEquals(0, player.naturalRegeneration());
         assertEquals(startingHp, player.hp());
 
-        // Act: food ends starvation; the full recovery interval is still required.
+        // Act: feeding resumes the four-turn timer that was paused before starvation.
         player.eat(1);
-        for (int i = 0; i < Player.REGEN_INTERVAL - 1; i++) {
-            assertEquals(0, player.naturalRegeneration());
-        }
+        assertEquals(0, player.naturalRegeneration());
 
         // Assert
         assertEquals(1, player.naturalRegeneration());
@@ -117,8 +124,34 @@ class PlayerTest {
         assertEquals(Player.STARTING_HP, player.takeDamage(Player.STARTING_HP + 5));
         assertEquals(0, player.hp());
         assertFalse(player.isAlive());
-        assertEquals(Player.STARTING_HP, player.heal(Player.STARTING_HP + 5));
-        assertEquals(Player.STARTING_HP, player.hp());
+
+        Player injuredPlayer = new Player("Tester", new Position(1, 1));
+        assertEquals(5, injuredPlayer.takeDamage(5));
+        assertEquals(5, injuredPlayer.heal(Player.STARTING_HP + 5));
+        assertEquals(Player.STARTING_HP, injuredPlayer.hp());
+    }
+
+    @Test
+    void entityHealingAfterDeathDoesNotResumeTheTerminalGame() {
+        // Arrange
+        GameSession game = new GameSession(5L, new FixedFloorSource().add(
+                "Death test",
+                "#####",
+                "#@..#",
+                "#####"), "Tester");
+        Player player = game.player();
+        player.applyEffect(EffectType.POISONED, 1, player.hp());
+
+        // Act: the poison kills the player during the submitted turn.
+        game.submit(new WaitCommand());
+
+        // Assert: the entity helper can restore HP, but the game session stays terminal.
+        assertFalse(player.isAlive());
+        assertEquals(GamePhase.DEAD, game.phase());
+        assertEquals(Player.STARTING_HP, player.heal(player.maxHp()));
+        assertTrue(player.isAlive());
+        assertEquals(GamePhase.DEAD, game.phase());
+        assertFalse(game.submit(new WaitCommand()).performed());
     }
 
     @ParameterizedTest

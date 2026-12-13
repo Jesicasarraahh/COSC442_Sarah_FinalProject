@@ -505,6 +505,8 @@ class MonsterAiTest {
         // Arrange
         Monster monster = addMonster(MonsterType.GIANT_RAT, new Position(7, 1), false);
         monster.takeDamage(4);
+        assertEquals(2, monster.hp());
+        assertTrue(monster.hp() * 100 / monster.maxHp() < MonsterAi.RECOVER_HP_PERCENT);
         monster.setState(Monster.State.FLEEING);
         monster.setLastKnownPlayerPosition(game.player().position());
         for (int i = 0; i < completedTurns; i++) {

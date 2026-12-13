@@ -58,9 +58,14 @@ class ExaminerTest {
     void previouslyExploredButHiddenTileShowsOnlyRememberedTerrain() {
         // Arrange
         Position position = new Position(3, 1);
+        Weapon weapon = new Weapon(Weapon.Kind.DAGGER, 0, true);
+        game.placeItem(position, weapon);
         game.floor().updateVisibility(List.of(position));
         assertTrue(game.currentFloor().isVisible(position));
         assertTrue(game.currentFloor().isExplored(position));
+        String visibleDescription = Examiner.describe(game, position);
+        assertTrue(visibleDescription.contains("On the floor"));
+        assertTrue(visibleDescription.contains("dagger"));
         game.floor().updateVisibility(List.of());
         assertFalse(game.currentFloor().isVisible(position));
 
@@ -71,6 +76,7 @@ class ExaminerTest {
         assertTrue(description.contains("remember"));
         assertTrue(description.contains("floor"));
         assertFalse(description.contains("On the floor"));
+        assertFalse(description.contains("dagger"));
     }
 
     @Test

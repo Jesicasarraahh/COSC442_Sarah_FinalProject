@@ -37,3 +37,10 @@ After reviewing the findings, I determined that several warnings were caused by 
 
 The most useful finding was the silent error handling in `HallsApp.java`, which could make achievement-saving failures difficult to detect.
 
+## 7. Improvement and Verification
+
+After reviewing the PMD findings, I decided to improve the error handling in `HallsApp.java`.
+
+Previously, the game ignored exceptions when saving achievements. I changed the catch block to print an error message to the console while still allowing the player to exit.
+
+Before this PMD was reporting an EmptyCatchBlock violation in HallsApp.java at lines 198-200 where acheivement saving errors were silently being ignored. So after the change I made the catch block now reports saving errors using System.err.println(), I ran PMD and the violation is gone.This improvement makes saving failures easier to identify and debug. 

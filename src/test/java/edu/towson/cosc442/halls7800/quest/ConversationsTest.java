@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ConversationsTest {
 
@@ -64,7 +65,8 @@ class ConversationsTest {
         QuestItem requirements = new QuestItem(QuestItem.Kind.REQUIREMENTS_PAGE, 3);
         assertTrue(game.player().inventory().add(requirements));
         assertEquals(3, requirements.quantity());
-        pages.setProgress(Quest.Id.LOST_REQUIREMENTS.goal());
+        game.quests().update(game);
+        assertEquals(Quest.Id.LOST_REQUIREMENTS.goal(), pages.progress());
         assertEquals(Quest.State.READY, pages.state());
 
         // Act: turn in the pages, then interact again after completion.
@@ -104,6 +106,77 @@ class ConversationsTest {
 
         // Assert: three pages in one stack should satisfy the documented three-page objective.
         assertEquals(Quest.State.READY, pages.state());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2})
+    void requirementsQuestRemainsActiveBelowThreePages(int pageCount) {
+        // Arrange
+        Quest pages = game.quests().get(Quest.Id.LOST_REQUIREMENTS);
+        pages.start();
+        QuestItem requirements = new QuestItem(QuestItem.Kind.REQUIREMENTS_PAGE, pageCount);
+        assertTrue(game.player().inventory().add(requirements));
+
+        // Act
+        game.quests().update(game);
+
+        // Assert
+        assertEquals(pageCount, pages.progress());
+        assertEquals(Quest.State.ACTIVE, pages.state());
+    }
+
+    @Test
+    void requirementsQuestCountsOnlyMatchingQuestItemKinds() {
+        // Arrange
+        Quest pages = game.quests().get(Quest.Id.LOST_REQUIREMENTS);
+        Quest diploma = game.quests().get(Quest.Id.DIPLOMA);
+        pages.start();
+        QuestItem requirements = new QuestItem(QuestItem.Kind.REQUIREMENTS_PAGE, 2);
+        QuestItem diplomaItem = new QuestItem(QuestItem.Kind.DIPLOMA, 1);
+        assertTrue(game.player().inventory().add(requirements));
+        assertTrue(game.player().inventory().add(diplomaItem));
+
+        // Act
+        game.quests().update(game);
+
+        // Assert
+        assertEquals(2, pages.progress());
+        assertEquals(Quest.State.ACTIVE, pages.state());
+        assertEquals(1, diploma.progress());
+        assertEquals(Quest.State.READY, diploma.state());
+    }
+
+    @Test
+    void archivistConsumesThreePagesAndLeavesAnyExtraPageInThePack() {
+        // Arrange
+        Quest pages = game.quests().get(Quest.Id.LOST_REQUIREMENTS);
+        pages.start();
+        QuestItem requirements = new QuestItem(QuestItem.Kind.REQUIREMENTS_PAGE, 4);
+        assertTrue(game.player().inventory().add(requirements));
+        game.quests().update(game);
+        assertEquals(Quest.State.READY, pages.state());
+        assertEquals(Quest.Id.LOST_REQUIREMENTS.goal(), pages.progress());
+        int startingGold = game.player().gold();
+        int startingRewardScrolls = refactoringScrollCount();
+        Npc archivist = npc(Npc.Role.ARCHIVIST);
+
+        // Act
+        Conversations.talk(game, archivist);
+
+        // Assert
+        assertEquals(Quest.State.COMPLETED, pages.state());
+        assertTrue(game.player().inventory().contains(requirements));
+        assertEquals(1, requirements.quantity());
+        assertEquals(startingGold + Conversations.REQUIREMENTS_GOLD, game.player().gold());
+        assertEquals(startingRewardScrolls + 1, refactoringScrollCount());
+
+        // Act: completed quests do not consume the remaining page or award a second reward.
+        Conversations.talk(game, archivist);
+
+        // Assert
+        assertEquals(1, requirements.quantity());
+        assertEquals(startingGold + Conversations.REQUIREMENTS_GOLD, game.player().gold());
+        assertEquals(startingRewardScrolls + 1, refactoringScrollCount());
     }
 
     @Test
@@ -406,6 +479,13 @@ class ConversationsTest {
 
     private Npc npc(Npc.Role role) {
         return new Npc(role, game.player().position());
+    }
+
+    private int refactoringScrollCount() {
+        return game.player().inventory().ofType(Scroll.class).stream()
+                .filter(scroll -> scroll.kind() == Scroll.Kind.REFACTORING)
+                .mapToInt(Scroll::quantity)
+                .sum();
     }
 
     private void fillPackWithoutVitalityPotion() {

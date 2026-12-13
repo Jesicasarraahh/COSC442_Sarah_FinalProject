@@ -195,8 +195,12 @@ public class HallsApp extends Application implements TitleScreen.Actions, GameVi
     private void recordAchievements(GameSession session) {
         try {
             store.recordAchievements(session.achievements().earned());
+            //preserving the game's ability to exit while making failure visibile
         } catch (UncheckedIOException e) {
-            // achievements are a bonus; never block leaving the game over them
+            //allowing the game to exit without blocking on achievement saving, 
+            // but logging the error would be useful for debugging
+            System.err.println("Could not save achievements: " + e.getMessage());
+            
         }
     }
 

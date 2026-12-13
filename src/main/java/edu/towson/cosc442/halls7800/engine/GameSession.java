@@ -409,7 +409,7 @@ public class GameSession {
         companion = new Companion(player.position());
         companion.syncLevel(player.level());
         placeCompanionNear(player.position());
-        return true;
+        return companion != null;
     }
 
     /** Doc has been knocked out: Doc leaves the floor and waits in the Atrium. */

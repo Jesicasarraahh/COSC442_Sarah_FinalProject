@@ -3,6 +3,7 @@ package edu.towson.cosc442.halls7800.quest;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -310,7 +311,7 @@ class ConversationsTest {
         assertFalse(game.quests().tigerBlessingUsed());
 
         // Act
-        Conversations.talk(game, statue);
+        String dialogue = Conversations.talk(game, statue);
 
         // Assert
         assertTrue(game.quests().tigerBlessingUsed());
@@ -318,6 +319,7 @@ class ConversationsTest {
         assertTrue(game.player().effects().has(EffectType.SHIELDED));
         assertNotNull(game.companion());
         assertTrue(game.scheduler().contains(game.companion()));
+        assertTrue(dialogue.contains("Doc has joined you!"));
         var companion = game.companion();
 
         // Act: a repeated visit does not recruit a second companion or reapply the blessing.
@@ -325,6 +327,24 @@ class ConversationsTest {
 
         // Assert
         assertSame(companion, game.companion());
+        assertTrue(game.player().effects().has(EffectType.SHIELDED));
+    }
+
+    @Test
+    void tigerStatueDoesNotClaimDocJoinedWhenThereIsNoAdjacentSpace() {
+        // Arrange: the player's only passable neighbor is occupied.
+        Monster blocker = new Monster(MonsterType.GIANT_RAT, new Position(2, 1), false);
+        game.addMonster(blocker);
+
+        // Act
+        String dialogue = Conversations.talk(game, npc(Npc.Role.TIGER_STATUE));
+
+        // Assert
+        assertNull(game.companion());
+        assertTrue(game.isCompanionResting());
+        assertTrue(game.scheduler().contains(blocker));
+        assertFalse(dialogue.contains("Doc has joined you!"));
+        assertTrue(game.quests().tigerBlessingUsed());
         assertTrue(game.player().effects().has(EffectType.SHIELDED));
     }
 

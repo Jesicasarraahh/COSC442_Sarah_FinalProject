@@ -125,27 +125,56 @@ class GameSessionTest {
         game.events().subscribe(events::add);
         int startingExperience = game.player().experience();
 
-        // Act
+        // Arrange: both monsters are alive and scheduled, with no prior player kills.
+        assertSame(playerDefeated, game.monsterAt(playerDefeated.position()));
+        assertSame(environmentallyDefeated, game.monsterAt(environmentallyDefeated.position()));
+        assertTrue(game.scheduler().contains(playerDefeated));
+        assertTrue(game.scheduler().contains(environmentallyDefeated));
+        assertEquals(0, game.stats().totalKills());
+        assertEquals(0, game.player().kills());
+        assertEquals(0, startingExperience);
+
+        // Act: the player defeats the first monster.
         game.killMonster(playerDefeated, game.player());
+
+        // Assert: the player receives kill credit and the other monster is untouched.
+        assertNull(game.monsterAt(playerDefeated.position()));
+        assertFalse(game.scheduler().contains(playerDefeated));
+        assertSame(environmentallyDefeated, game.monsterAt(environmentallyDefeated.position()));
+        assertTrue(game.scheduler().contains(environmentallyDefeated));
+        assertEquals(1, game.stats().totalKills());
+        assertEquals(1, game.player().kills());
+        assertEquals(startingExperience + MonsterType.GIANT_RAT.experience(), game.player().experience());
+        assertEquals(
+                List.of(playerDefeated.position()),
+                events.stream()
+                        .filter(event -> event.type() == GameEvent.Type.CREATURE_DIED)
+                        .map(GameEvent::position)
+                        .toList());
+
+        // Act: the second monster dies to an environmental cause, not the player.
         int experienceAfterPlayerKill = game.player().experience();
         game.killMonster(environmentallyDefeated, null);
 
-        // Assert
-        assertNull(game.monsterAt(playerDefeated.position()));
+        // Assert: removal and the death event occur, without additional player credit.
         assertNull(game.monsterAt(environmentallyDefeated.position()));
-        assertFalse(game.scheduler().contains(playerDefeated));
         assertFalse(game.scheduler().contains(environmentallyDefeated));
         assertEquals(1, game.stats().totalKills());
         assertEquals(1, game.player().kills());
-        assertEquals(MonsterType.GIANT_RAT.experience(), experienceAfterPlayerKill - startingExperience);
         assertEquals(experienceAfterPlayerKill, game.player().experience());
-        assertEquals(2, events.stream().filter(event -> event.type() == GameEvent.Type.CREATURE_DIED).count());
+        assertEquals(
+                List.of(playerDefeated.position(), environmentallyDefeated.position()),
+                events.stream()
+                        .filter(event -> event.type() == GameEvent.Type.CREATURE_DIED)
+                        .map(GameEvent::position)
+                        .toList());
         assertEquals(0, lootRng.remaining());
     }
 
     @Test
     void floorTransitionsReturnToThePreviousFloorsStaircase() {
         // Arrange
+        assertEquals(0, game.depth());
         Position hubDownStairs = game.floor().exit();
 
         // Act
@@ -163,6 +192,8 @@ class GameSessionTest {
         // Assert
         assertEquals(0, game.depth());
         assertEquals(hubDownStairs, game.player().position());
+        assertEquals(1, game.deepestReached());
+        assertTrue(game.visitedDepths().containsAll(List.of(0, 1)));
     }
 
     @Test
@@ -175,12 +206,24 @@ class GameSessionTest {
         game.placeItem(itemPosition, potion);
         game.addMonster(monster);
         var hub = game.floor();
+        assertTrue(game.scheduler().contains(monster));
+        assertSame(potion, game.itemsAt(itemPosition).get(0));
+        assertSame(monster, game.monsterAt(monsterPosition));
 
         // Act
         game.changeFloor(1);
+
+        // Assert
+        assertEquals(1, game.depth());
+        assertFalse(game.scheduler().contains(monster));
+        assertNull(game.monsterAt(monsterPosition));
+        assertTrue(game.itemsAt(itemPosition).isEmpty());
+
+        // Act: return to the original floor.
         game.changeFloor(0);
 
         // Assert
+        assertEquals(0, game.depth());
         assertSame(hub, game.floor());
         assertSame(potion, game.itemsAt(itemPosition).get(0));
         assertSame(monster, game.monsterAt(monsterPosition));
